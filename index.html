@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Auto Exam Grader</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    textarea { width: 100%; height: 80px; margin-bottom: 10px; }
+    button, input[type=file] { padding: 10px; margin: 5px 0; }
+    pre { background: #f4f4f4; padding: 10px; border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <h2>Auto Exam Grader</h2>
+
+  <label>Teacher Answer (or upload file):</label>
+  <textarea id="teacher"></textarea>
+  <input type="file" onchange="uploadFile(event, 'teacher')">
+
+  <label>Student Answer (or upload file):</label>
+  <textarea id="student"></textarea>
+  <input type="file" onchange="uploadFile(event, 'student')">
+
+  <button onclick="gradeAnswer()">Submit</button>
+
+  <h3>Result:</h3>
+  <pre id="output"></pre>
+
+  <script>
+    async function uploadFile(event, target) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("http://127.0.0.1:8000/upload", {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await res.json();
+      document.getElementById(target).value = data.extracted_text;
+    }
+
+    async function gradeAnswer() {
+      const teacher = document.getElementById("teacher").value;
+      const student = document.getElementById("student").value;
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/grade", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ teacher, student })
+        });
+
+        const result = await response.json();
+        document.getElementById("output").innerText = JSON.stringify(result, null, 2);
+      } catch (err) {
+        document.getElementById("output").innerText = "❌ Error: " + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
